@@ -1,0 +1,12 @@
+data/*.csv text eol=lf
+*.dax text eol=lf
+*.pq text eol=lf
+
+# Report the DAX and Power Query used by the Power BI project.
+# Exclude Python setup, validation, preview and test scripts from language statistics.
+build_data.py -linguist-detectable
+build_model.py -linguist-detectable
+dashboard.py -linguist-detectable
+tests/** -linguist-detectable
+expected_values.py -linguist-detectable
+*.dax linguist-language=DAX linguist-detectable

@@ -1,0 +1,36 @@
+// Monthly figures for the first half of 2026
+EVALUATE
+SUMMARIZECOLUMNS (
+    'Date'[Month],
+    FILTER ( ALL ( 'Date'[Month] ), 'Date'[Month] >= "2026-01" ),
+    "Active", [Active Members],
+    "New", [New Members],
+    "Lapsed", [Lapsed Members],
+    "Lapse ratio", [Lapse Rate],
+    "Eligible", [Eligible Members],
+    "Absent", [At Risk Members],
+    "Absence ratio", [At Risk Share],
+    "Visit count", [Visits],
+    "Monthly fees", [Monthly Fee Run Rate]
+)
+ORDER BY 'Date'[Month]
+
+// Reconcile June across all four clubs using the eligible population.
+// Of 1,041 active members, 714 qualify for the full lookback.
+// The absence rate is 49 / 714 (6.9%). Calculate it from totals before rounding.
+// June figures by club
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_club[club_name],
+    TREATAS ( { "2026-06" }, 'Date'[Month] ),
+    "Active", [Active Members],
+    "New", [New Members],
+    "Lapsed", [Lapsed Members],
+    "Lapse ratio", [Lapse Rate],
+    "Eligible", [Eligible Members],
+    "Absent", [At Risk Members],
+    "Absence ratio", [At Risk Share],
+    "Visit count", [Visits],
+    "Monthly fees", [Monthly Fee Run Rate]
+)
+ORDER BY dim_club[club_name]

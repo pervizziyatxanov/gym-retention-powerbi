@@ -1,0 +1,104 @@
+Active Members =
+VAR SnapshotDate = MAX ( 'Date'[Date] )
+RETURN
+    COALESCE (
+        CALCULATE (
+            DISTINCTCOUNT ( fact_subscription[member_id] ),
+            fact_subscription[starts_on] <= SnapshotDate,
+            fact_subscription[ends_on] >= SnapshotDate
+        ), 0
+    )
+
+New Members =
+VAR SnapshotDate = MAX ( 'Date'[Date] )
+VAR MonthStart = EOMONTH ( SnapshotDate, -1 ) + 1
+RETURN
+    COALESCE (
+        CALCULATE (
+            COUNTROWS ( dim_member ),
+            dim_member[joined_on] >= MonthStart,
+            dim_member[joined_on] <= SnapshotDate
+        ), 0
+    )
+
+Lapsed Members =
+VAR SnapshotDate = MAX ( 'Date'[Date] )
+VAR MonthStart = EOMONTH ( SnapshotDate, -1 ) + 1
+VAR CutoffDate = DATE ( 2026, 6, 30 )
+VAR Ending =
+    ADDCOLUMNS (
+        VALUES ( fact_subscription[member_id] ),
+        "@LastEnd", CALCULATE ( MAX ( fact_subscription[ends_on] ) )
+    )
+RETURN
+    COALESCE (
+        COUNTROWS (
+            FILTER (
+                Ending,
+                [@LastEnd] >= MonthStart && [@LastEnd] <= SnapshotDate && [@LastEnd] < CutoffDate
+            )
+        ), 0
+    )
+
+Lapse Rate =
+VAR PrevEnd = EOMONTH ( MAX ( 'Date'[Date] ), -1 )
+VAR OpeningMembers =
+    CALCULATE ( [Active Members], REMOVEFILTERS ( 'Date' ), 'Date'[Date] = PrevEnd )
+RETURN
+    DIVIDE ( [Lapsed Members], OpeningMembers )
+
+Visits =
+VAR SnapshotDate = MAX ( 'Date'[Date] )
+VAR MonthStart = EOMONTH ( SnapshotDate, -1 ) + 1
+RETURN
+    COALESCE (
+        CALCULATE (
+            COUNTROWS ( fact_visit ), REMOVEFILTERS ( 'Date' ),
+            fact_visit[visit_date] >= MonthStart,
+            fact_visit[visit_date] <= SnapshotDate
+        ), 0
+    )
+
+Visits per Active Member =
+DIVIDE ( [Visits], [Active Members] )
+
+Monthly Fee Run Rate =
+SUMX ( dim_plan, [Active Members] * dim_plan[monthly_fee_azn] )
+
+Active vs Previous Month =
+VAR PrevEnd = EOMONTH ( MAX ( 'Date'[Date] ), -1 )
+VAR PriorMonthsActive =
+    CALCULATE ( [Active Members], REMOVEFILTERS ( 'Date' ), 'Date'[Date] = PrevEnd )
+RETURN
+    DIVIDE ( [Active Members] - PriorMonthsActive, PriorMonthsActive )
+
+Eligible Members =
+VAR SnapshotDate = MAX ( 'Date'[Date] )
+RETURN
+    COALESCE (
+        CALCULATE (
+            DISTINCTCOUNT ( fact_subscription[member_id] ),
+            fact_subscription[starts_on] <= SnapshotDate - 21,
+            fact_subscription[ends_on] >= SnapshotDate
+        ), 0
+    )
+
+At Risk Members =
+VAR SnapshotDate = MAX ( 'Date'[Date] )
+VAR Covered =
+    CALCULATETABLE (
+        VALUES ( fact_subscription[member_id] ),
+        fact_subscription[starts_on] <= SnapshotDate - 21,
+        fact_subscription[ends_on] >= SnapshotDate
+    )
+VAR Seen =
+    CALCULATETABLE (
+        VALUES ( fact_visit[member_id] ), REMOVEFILTERS ( 'Date' ),
+        fact_visit[visit_date] > SnapshotDate - 21,
+        fact_visit[visit_date] <= SnapshotDate
+    )
+RETURN
+    COALESCE ( COUNTROWS ( EXCEPT ( Covered, Seen ) ), 0 )
+
+At Risk Share =
+DIVIDE ( [At Risk Members], [Eligible Members] )
