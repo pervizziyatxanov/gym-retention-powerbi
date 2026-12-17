@@ -1,5 +1,7 @@
 # Membership retention in Power BI
 
+https://github.com/user-attachments/assets/5fc4fba2-616a-42e6-a923-292c49cbe1cd
+
 **Synthetic data** · Four gyms · 2,400 members · January 2025 to June 2026
 
 The [Power BI report](powerbi/Retention.pbip) uses [DAX measures](powerbi/measures.dax) to track membership changes, monthly fees and attendance. The [Power Query scripts](powerbi/queries.pq) load the source CSV files.
